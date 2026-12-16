@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - WatchView
 
@@ -6,11 +7,50 @@ struct WatchView: View {
     @ObservedObject var store: WatchStore
     @ObservedObject var session: ScanSession
 
+    @State private var importing = false
+    @State private var importMessage: String?
+
     var body: some View {
-        if store.items.isEmpty {
-            emptyState
-        } else {
-            watchList
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Import map…") { importing = true }
+                    .help("Add watches from an mbmap register map (.mbmap.json)")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            Divider()
+            if store.items.isEmpty {
+                emptyState
+            } else {
+                watchList
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { picked in
+            importMap(picked)
+        }
+        .alert("Import map", isPresented: Binding(get: { importMessage != nil },
+                                                   set: { if !$0 { importMessage = nil } })) {
+            Button("OK") { importMessage = nil }
+        } message: {
+            Text(importMessage ?? "")
+        }
+    }
+
+    private func importMap(_ picked: Result<URL, Error>) {
+        do {
+            let url = try picked.get()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let result = try MbmapImport.watches(from: Data(contentsOf: url))
+            for item in result.items { store.add(item) }
+            var message = "Added \(result.items.count) watch(es)."
+            if !result.skipped.isEmpty {
+                message += "\n\nLeft out (a watch cannot show them exactly):\n" + result.skipped.joined(separator: "\n")
+            }
+            importMessage = message
+        } catch {
+            importMessage = error.localizedDescription
         }
     }
 
@@ -23,7 +63,7 @@ struct WatchView: View {
                 .foregroundStyle(.tertiary)
             Text("No watches yet")
                 .foregroundStyle(.secondary)
-            Text("Right-click a register in the Scanner tab and choose \"Add to Watch...\"")
+            Text("Right-click a register in the Scanner tab and choose \"Add to Watch...\", or import an mbmap register map.")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)

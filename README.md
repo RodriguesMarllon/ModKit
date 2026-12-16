@@ -26,6 +26,7 @@ Native macOS Modbus TCP client. No dependencies, no Electron, no Java — just a
 - Scale divisor (÷1 / ÷10 / ÷100 / ÷1000 or custom) with live preview
 - **Float32 view** — pair any two consecutive registers and decode as IEEE 754 float, with word-order selection (AB CD / CD AB)
 - Edit watches in-place via right-click → Edit Watch…
+- **Import map…** — add watches from an [mbmap](https://github.com/nobrega8/mbmap-library) register map (`.mbmap.json`): unsigned 16-bit registers (with the scale as a divisor), bits and Float32; anything a watch cannot show exactly is listed and left out
 - Drag to reorder, badge shows item count, persists across sessions
 
 ### Simulator (Modbus Slave)
